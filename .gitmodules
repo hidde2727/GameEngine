@@ -1,21 +1,24 @@
-[submodule "lib/glfw"]
-	path = lib/glfw
-	url = https://github.com/glfw/glfw.git
-[submodule "lib/asio"]
-	path = lib/asio
-	url = https://github.com/chriskohlhoff/asio.git
-[submodule "lib/entt"]
-	path = lib/entt
-	url = https://github.com/skypjack/entt.git
-[submodule "lib/stb"]
-	path = lib/stb
+[submodule "runtime/lib/glfw"]
+	path = runtime/lib/glfw
+	url = https://github.com/glfw/glfw
+[submodule "runtime/lib/asio"]
+	path = runtime/lib/asio
+	url = https://github.com/chriskohlhoff/asio
+[submodule "runtime/lib/entt"]
+	path = runtime/lib/entt
+	url = https://github.com/skypjack/entt/
+[submodule "runtime/lib/stb"]
+	path = runtime/lib/stb
 	url = https://github.com/nothings/stb.git
-[submodule "lib/glslang"]
-	path = lib/glslang
-	url = https://github.com/KhronosGroup/glslang.git
-[submodule "lib/vma"]
-	path = lib/vma
-	url = https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
-[submodule "resources/engine/network/Font-Awesome"]
-	path = resources/engine/network/Font-Awesome
-	url = https://github.com/FortAwesome/Font-Awesome.git
+[submodule "runtime/resources/engine/network/Font-Awesome"]
+	path = runtime/resources/engine/network/Font-Awesome
+	url = https://github.com/FortAwesome/Font-Awesome
+[submodule "runtime/lib/VulkanMemoryAllocator"]
+	path = runtime/lib/VulkanMemoryAllocator
+	url = https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
+[submodule "resourcePipeline/lib/glslang"]
+	path = resourcePipeline/lib/glslang
+	url = https://github.com/KhronosGroup/glslang
+[submodule "shared/lib/stb"]
+	path = shared/lib/stb
+	url = https://github.com/nothings/stb
