@@ -2,6 +2,7 @@
 #define ENGINE_RESOURCES_APPLICATION_H
 
 #include "util/Log.h"
+#include "CommandArgs.h"
 
 namespace Engine {
 

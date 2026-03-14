@@ -25,6 +25,7 @@ namespace Util {
 
         template<class T>
         void PrintInternal(T& t, const std::string color) {
+            Reset();
             std::cout << GetTime() << color;
             _startLine = ResetLogColor() + "\n" + GetTime() + color;
             _state.push_back({false, true});

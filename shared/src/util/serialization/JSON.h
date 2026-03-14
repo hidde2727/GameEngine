@@ -24,6 +24,7 @@ namespace Util {
         void Serialize(T& t, std::basic_ostream<char>& s) {
             _outputStream = &s;
             _state.clear();
+            Reset();
             Serializer<JSONSerializer>::Serialize(t);
         }
 

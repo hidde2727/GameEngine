@@ -8,6 +8,7 @@ add_executable(ResourcePipeline
 "src/Application.h"
 "src/Application.cpp"
 "src/CommandArgs.h"
+"src/CommandArgs.cpp"
 
 "src/ttf/FontParser.h"
 "src/ttf/FontParser.cpp"

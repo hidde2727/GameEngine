@@ -54,6 +54,7 @@ namespace Util {
                 ClassStructureSerializer serializer;
                 serializer.Serialize<T>(*_outputStream, _flags);
             }
+            Reset();
             Serializer<BinarySerializer>::Serialize(obj);
         }
 

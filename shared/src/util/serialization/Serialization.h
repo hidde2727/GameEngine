@@ -7,6 +7,10 @@
 #include "util/TemplateConcepts.h"
 #include <memory> // Needed for std::shared_ptr
 
+#ifndef ENGINE_UTIL_MAX_SERIALIZATION_POINTER_DEPTH
+#define ENGINE_UTIL_MAX_SERIALIZATION_POINTER_DEPTH 100
+#endif
+
 namespace Engine {
 namespace Util {
 
@@ -27,7 +31,8 @@ namespace Util {
         || IsTemplatedType<T, ^^std::queue> || IsTemplatedType<T, ^^std::priority_queue> || IsTemplatedType<T, ^^std::stack>
         || ArrayType<T> || IsTemplatedType<T, ^^std::array>
         || IsTemplatedType<T, ^^std::chrono::time_point> || IsTemplatedType<T, ^^std::chrono::duration>
-        || IsTemplatedType<T, ^^std::pair>;
+        || IsTemplatedType<T, ^^std::pair>
+        || IsType<T, std::string_view>;
     
     // All the std library types use special allocations, so I do not want to accept types that are not implemented as they will garantuee bugs
     template<class T>
@@ -65,6 +70,10 @@ namespace Util {
     public:
         
     protected:
+        virtual void Reset() {
+            _pointerDepth = 0;
+        }
+
         virtual void StartClass(const size_t amountMembers, const std::string_view name) {}
         virtual void EndClass() {}
 
@@ -117,7 +126,7 @@ namespace Util {
 
         template<NotImplementedSerialization T>
         void Serialize(const T& t, const std::string_view name) {
-            static_assert(false, "[Util::Deserializer] STD library class not yet implemented");
+            static_assert(false, "[Util::Serializer] STD library class not yet implemented");
         }
 
         template<FundamentalType T> requires (!PointerType<T>)
@@ -127,17 +136,29 @@ namespace Util {
         void Serialize(const std::string& t, const std::string_view name="") {
             static_cast<Derived*>(this)->AddVariable(t, name);
         }
+        void Serialize(const std::string_view& t, const std::string_view name="") {
+            static_cast<Derived*>(this)->AddVariable(std::string(t), name);
+        }
         template<class T>
         void Serialize(const T*& t, const std::string_view name="") {
+            _pointerDepth++;
+            if(_pointerDepth > ENGINE_UTIL_MAX_SERIALIZATION_POINTER_DEPTH) THROW("[Util::Serializer] Maximum pointer depth reached")
             Serialize(*t, name);
+            _pointerDepth--;
         }
         template<class T>
         void Serialize(const std::shared_ptr<T>& t, const std::string_view name="") {
+            _pointerDepth++;
+            if(_pointerDepth > ENGINE_UTIL_MAX_SERIALIZATION_POINTER_DEPTH) THROW("[Util::Serializer] Maximum pointer depth reached")
             Serialize(*t, name);
+            _pointerDepth--;
         }
         template<class T>
         void Serialize(const std::unique_ptr<T>& t, const std::string_view name="") {
+            _pointerDepth++;
+            if(_pointerDepth > ENGINE_UTIL_MAX_SERIALIZATION_POINTER_DEPTH) THROW("[Util::Serializer] Maximum pointer depth reached")
             Serialize(*t, name);
+            _pointerDepth--;
         }
         template<class T>
         void Serialize(const std::atomic<T>& t, const std::string_view name="") {
@@ -238,6 +259,8 @@ namespace Util {
             Serialize(t.second, "second");
             EndClass();
         }
+
+        size_t _pointerDepth = 0;
     };
 
     /**
@@ -338,6 +361,10 @@ namespace Util {
         }
         void Deserialize(std::string& t, const std::string_view name="") {
             static_cast<Derived*>(this)->GetVariable(t, name);
+        }
+        template<class T> requires IsType<T, std::string_view>
+        void Serialize(const T& t, const std::string_view name="") {
+            static_assert(false, "[Util::Deserializer] Cannot deserialize std::string_view");
         }
         template<class T>
         void Deserialize(T*& t, const std::string_view name="") {
