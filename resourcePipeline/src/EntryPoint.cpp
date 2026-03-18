@@ -2,8 +2,8 @@
 
 namespace Engine {
 	int EngineMain(int c, char* v[]) {
-        Application application;
-        return application.Run(c, v);
+        std::shared_ptr<Application> application = std::make_shared<Application>();
+        return application->Run(c, v);
 	}
 }
 

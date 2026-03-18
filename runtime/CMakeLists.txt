@@ -88,20 +88,16 @@ EnableReflection(GameEngine)
 # Shared sources:
 LinkToGameEngineShared(GameEngine)
 
+add_subdirectory ("lib")
+
 # Vulkan
 find_package(Vulkan REQUIRED)
 target_link_libraries(GameEngine PRIVATE Vulkan::Vulkan)
 target_include_directories(GameEngine PUBLIC ${Vulkan_INCLUDE_DIRS})
 
-add_subdirectory ("lib")
-
 # GLFW
 target_link_libraries(GameEngine PRIVATE glfw)
 target_include_directories(GameEngine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lib/glfw/include")
-
-# GLSL compiler
-target_link_libraries(GameEngine PRIVATE glslang glslang-default-resource-limits)
-target_include_directories(GameEngine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lib/glslang")
 
 # Asio
 add_library(asio INTERFACE)

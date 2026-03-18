@@ -42,6 +42,14 @@ target_include_directories(GameEngineShared PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/
 # Reflection
 EnableReflection(GameEngineShared)
 
+add_subdirectory("lib")
+
+# Simple filewatcher:
+target_link_libraries(GameEngineShared PRIVATE efsw-static)
+target_include_directories(GameEngineShared PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include/")
+
+
+
 function(LinkToGameEngineShared _target)
 
 target_link_libraries(${_target} PRIVATE GameEngineShared)

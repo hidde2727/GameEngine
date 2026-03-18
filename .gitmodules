@@ -22,3 +22,9 @@
 [submodule "shared/lib/stb"]
 	path = shared/lib/stb
 	url = https://github.com/nothings/stb
+[submodule "resourcePipeline/lib/efsw"]
+	path = resourcePipeline/lib/efsw
+	url = https://github.com/SpartanJ/efsw.git
+[submodule "shared/lib/efsw"]
+	path = shared/lib/efsw
+	url = https://github.com/SpartanJ/efsw.git

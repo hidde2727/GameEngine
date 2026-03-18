@@ -10,6 +10,7 @@
 #include <flat_set>
 #include <flat_map>
 #include <queue>
+#include <list>
 #include <initializer_list>
 #include <chrono>
 #include <filesystem>

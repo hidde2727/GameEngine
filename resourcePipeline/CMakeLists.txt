@@ -24,3 +24,7 @@ target_include_directories(ResourcePipeline PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/
 EnableReflection(ResourcePipeline)
 # Shared sources:
 LinkToGameEngineShared(ResourcePipeline)
+
+# GLSL compiler
+target_link_libraries(ResourcePipeline PRIVATE glslang glslang-default-resource-limits)
+target_include_directories(ResourcePipeline PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lib/glslang")

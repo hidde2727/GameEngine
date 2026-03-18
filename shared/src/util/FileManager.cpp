@@ -39,7 +39,11 @@ namespace Util {
     }
 
     void File::Create() const {
-        GetOutStream().close();
+        if(IsDirectory()) {
+            std::filesystem::create_directory(_path);
+        } else {
+            GetOutStream().close();
+        }
     }
     std::ofstream File::GetOutStream(const std::ios_base::openmode outputMode) const {
         std::ofstream outputStream(_path, outputMode);
@@ -65,6 +69,7 @@ namespace Util {
 
     std::vector<std::filesystem::path> FileManager::_searchPaths;
     std::filesystem::path FileManager::_cacheFolder;
+    std::shared_ptr<efsw::FileWatcher> FileManager::_fileWatcher;
 
 
     void FileManager::Init(const std::initializer_list<std::string> searchPaths, const std::string cacheFolder) {
@@ -73,20 +78,9 @@ namespace Util {
             _searchPaths.push_back(std::filesystem::path(path));
         }
         _cacheFolder = cacheFolder;
-        if(std::filesystem::exists(_cacheFolder)) return;
-        try {
-            std::filesystem::create_directory(_cacheFolder);
-        } catch(std::filesystem::filesystem_error exc) {
-            WARNING("[Util::FileManager] Failed to create the cache directory (" + std::string(exc.what()) + ")")
-        }
-        LOG("[Util::FileManager] Created cache directory at '" + std::filesystem::absolute(std::filesystem::path(_cacheFolder)).string() + "'")
-    }
-    void FileManager::Init(const std::vector<std::string>& searchPaths, const std::string cacheFolder) {
-        INFO("[Util::FileManager] Running in directory '" + std::filesystem::current_path().filename().generic_string() + "'")
-        for(std::string path : searchPaths) {
-            _searchPaths.push_back(std::filesystem::path(path));
-        }
-        _cacheFolder = cacheFolder;
+        _fileWatcher = std::make_shared<efsw::FileWatcher>();
+        _fileWatcher->watch();
+
         if(std::filesystem::exists(_cacheFolder)) return;
         try {
             std::filesystem::create_directory(_cacheFolder);
@@ -97,10 +91,13 @@ namespace Util {
     }
 
     File FileManager::Cache(const CacheID cacheID) {
+        ASSERT(std::filesystem::path(cacheID).has_extension(), "[Util::FileManager] Cannot get the cache file of a cacheID without an extension")
+        
         std::string cacheFile = Util::Base64FileEncode(Util::SHA1(cacheID)) + std::filesystem::path(cacheID).extension().string();
         return File((_cacheFolder / std::filesystem::path(cacheFile)).string());
     }
     File FileManager::Get(const std::string file) {
+        ASSERT(file.find("..") == std::string::npos, "[Util::FileManager] Cannot retrieve a file containing .., this is a potential security breach")
         // Remove leading /
         size_t firstNonSlash = file.find_first_not_of("/\\");
         std::string fileTrimmed = file.substr(firstNonSlash, file.size()-firstNonSlash);
@@ -128,6 +125,36 @@ namespace Util {
             if(lastFileChange > lastCacheChange) return false;
         }
         return true;
+    }
+
+
+    FileWatcher::~FileWatcher() {
+        for(WatchID id : _fileWatches) {
+            FileManager::_fileWatcher->removeWatch(id._watchID);
+        }
+        _fileWatches.clear();
+    }
+
+    void FileChangeListener::handleFileAction(
+            efsw::WatchID watchid, const std::string& dir,
+            const std::string& filename, efsw::Action action,
+            std::string oldFilename 
+    ) {
+        switch ( action ) {
+            case efsw::Actions::Add:
+                return OnFileAdded(File(std::filesystem::path(dir + filename)));
+            case efsw::Actions::Delete:
+                return OnFileDeleted(File(std::filesystem::path(dir + filename)));
+            case efsw::Actions::Modified:
+                return OnFileModified(File(std::filesystem::path(dir + filename)));
+            case efsw::Actions::Moved:
+                return OnFileMoved(
+                    File(std::filesystem::path(dir + filename)),
+                    File(std::filesystem::path(dir + oldFilename))
+                );
+            default:
+                THROW("[Util::FileChangeListener] This should never happen")
+        }
     }
 
 }

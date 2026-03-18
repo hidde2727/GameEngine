@@ -1,6 +1,8 @@
 #ifndef ENGINE_UTIL_RESOURCE_MANAGER_H
 #define ENGINE_UTIL_RESOURCE_MANAGER_H
 
+#include "efsw/efsw.hpp"
+
 #include "util/PCH.h"
 #include "util/Hashing.h"
 
@@ -82,7 +84,11 @@ namespace Util {
          * @brief Creates the file, if it does not exist on the file system
          * Is the same as calling:
          * ```
-         * GetOutStream().close();
+         *  if(IsDirectory()) {
+         *      std::filesystem::create_directory(_path);
+         *  } else {
+         *      GetOutStream().close();
+         *  }
          * ```
          */
         void Create() const;
@@ -153,7 +159,6 @@ namespace Util {
          */
         ///@{
         static void Init(const std::initializer_list<std::string> searchPaths, const std::string cacheFolder);
-        static void Init(const std::vector<std::string>& searchPaths, const std::string cacheFolder);
         ///@}
 
         /**
@@ -177,9 +182,64 @@ namespace Util {
         static bool CanUseCache(const CacheID cacheID, const std::initializer_list<std::string> inputFiles);
 
     private:
+        friend class FileWatcher;
 
         static std::vector<std::filesystem::path> _searchPaths;
         static std::filesystem::path _cacheFolder;
+        static std::shared_ptr<efsw::FileWatcher> _fileWatcher;
+    };
+
+
+    /**
+     * @brief Class to be used with FileWatcher
+     * 
+     * @see Engine::Util::FileWatcher
+     * 
+     */
+    class FileChangeListener : public efsw::FileWatchListener {
+    public:
+    
+        virtual void OnFileDeleted(const File file) {}
+        virtual void OnFileMoved(const File file, const File previousLocation) {}
+        virtual void OnFileModified(const File file) {}
+        virtual void OnFileAdded(const File file) {}
+
+
+        void handleFileAction(efsw::WatchID watchid, const std::string& dir,
+                            const std::string& filename, efsw::Action action,
+                            std::string oldFilename) override final;
+    };
+    /**
+     * @brief A class containing filewatchers
+     * This class needs to be kept alive to keep the filewatchers
+     * 
+     */
+    class FileWatcher {
+    public:
+
+        ~FileWatcher();
+
+        template<Derived<FileChangeListener> T, bool RECURSIVE=true>
+        void Add(File file) {
+            Add<T, RECURSIVE>(file, std::make_shared<T>());
+        }
+        template<Derived<FileChangeListener> T, bool RECURSIVE=true>
+        void Add(File file, std::shared_ptr<T> watcher) {
+            ASSERT(FileManager::_fileWatcher != nullptr, "[Util::FileWatcher] Cannot watch a file if the FileManager hasn't been initialized")
+            efsw::WatchID id = FileManager::_fileWatcher->addWatch(
+                file.String(),
+                static_cast<efsw::FileWatchListener*>(watcher.get()),
+                RECURSIVE
+            );
+            _fileWatches.push_back(WatchID(watcher, id));
+        }
+
+    private:
+        struct WatchID {
+            std::shared_ptr<FileChangeListener> _watcher;
+            efsw::WatchID _watchID;
+        };
+        std::vector<WatchID> _fileWatches;
     };
 
 
